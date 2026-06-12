@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão Especial ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(140deg, #ff5e7e, #ff7eb3, #ff4d6d, #ff8fab);
+            background-size: 300% 300%;
+            animation: bg-move 12s ease infinite;
+            font-family: 'Nunito', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 16px 48px;
+            overflow-x: hidden;
+        }
+
+        @keyframes bg-move {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* ── HUD ── */
+        .hud {
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .hud h1 {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .2);
+            margin-bottom: 4px;
+        }
+
+        .hud .sub {
+            font-size: .88rem;
+            color: rgba(255, 255, 255, .85);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        /* Badge de fase */
+        .fase-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, .25);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, .4);
+            border-radius: 50px;
+            padding: 6px 18px;
+            font-size: .95rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 10px;
+            transition: all .4s ease;
+        }
+
+        /* Barra de progresso */
+        .progress-wrap {
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, .3);
+            border-radius: 50px;
+            height: 14px;
+            overflow: hidden;
+            border: 1.5px solid rgba(255, 255, 255, .5);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, white, #ffe0ec);
+            border-radius: 50px;
+            transition: width .4s cubic-bezier(.34, 1.3, .64, 1);
+            width: 0%;
+            box-shadow: 0 0 8px rgba(255, 255, 255, .6);
+        }
+
+        .progress-text {
+            font-size: .85rem;
+            color: white;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        /* ── ÁREA DO JOGO ── */
+        .area {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            height: 460px;
+            background: white;
+            border-radius: 28px;
+            margin-top: 14px;
+            box-shadow: 0 16px 48px rgba(180, 0, 60, .25), 0 4px 12px rgba(0, 0, 0, .1);
+            border: 2px solid rgba(255, 255, 255, .6);
+            overflow: hidden;
+        }
+
+        /* Gradiente sutil dentro da área */
+        .area::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 50%, rgba(255, 143, 171, .06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ── CORAÇÕES DO JOGO ── */
+        .coracao {
+            position: absolute;
+            font-size: 2rem;
+            cursor: pointer;
+            user-select: none;
+            opacity: 0.18;
+            transition: opacity .2s ease, transform .15s ease;
+            filter: drop-shadow(0 2px 4px rgba(255, 92, 141, .2));
+            animation: pulso-leve 2.5s ease-in-out infinite;
+        }
+
+        .coracao:nth-child(2) {
+            animation-delay: .4s;
+        }
+
+        .coracao:nth-child(3) {
+            animation-delay: .8s;
+        }
+
+        .coracao:nth-child(4) {
+            animation-delay: 1.2s;
+        }
+
+        .coracao:nth-child(5) {
+            animation-delay: 1.6s;
+        }
+
+        @keyframes pulso-leve {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        .coracao:active {
+            transform: scale(1.4) !important;
+            opacity: 1 !important;
+        }
+
+        /* Fase 3: corações se movem */
+        .coracao.mover {
+            animation: pulso-leve 2.5s ease-in-out infinite, mover-x 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes mover-x {
+            from {
+                margin-left: 0;
+            }
+
+            to {
+                margin-left: 10px;
+            }
+        }
+
+        /* Coração falso */
+        .falso {
+            position: absolute;
+            font-size: 2rem;
+            cursor: pointer;
+            user-select: none;
+            display: none;
+            opacity: 0.18;
+            animation: pulso-leve 2s ease-in-out infinite;
+            transition: opacity .2s;
+        }
+
+        .falso:active {
+            transform: scale(1.3);
+            opacity: 1;
+        }
+
+        /* ── TOAST (substitui alert) ── */
+        #toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            background: white;
+            color: #c0004a;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: 0 8px 24px rgba(180, 0, 60, .25);
+            border: 2px solid rgba(255, 92, 141, .2);
+            z-index: 2000;
+            transition: transform .4s cubic-bezier(.34, 1.3, .64, 1), opacity .4s ease;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* ── OVERLAY TRANSIÇÃO DE FASE ── */
+        #fase-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 77, 120, .0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            pointer-events: none;
+            transition: background .3s ease;
+        }
+
+        #fase-overlay.show {
+            background: rgba(255, 77, 120, .55);
+            pointer-events: all;
+        }
+
+        .fase-card {
+            background: white;
+            border-radius: 28px;
+            padding: 36px 32px;
+            text-align: center;
+            max-width: 300px;
+            width: 88%;
+            box-shadow: 0 16px 48px rgba(180, 0, 60, .3);
+            transform: scale(.6);
+            opacity: 0;
+            transition: transform .5s cubic-bezier(.34, 1.3, .64, 1), opacity .4s ease;
+        }
+
+        #fase-overlay.show .fase-card {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .fase-card .fase-emoji {
+            font-size: 3.5rem;
+            display: block;
+            margin-bottom: 12px;
+            animation: pulso-leve 1s ease-in-out infinite;
+        }
+
+        .fase-card h2 {
+            color: #ff4d6d;
+            font-size: 1.4rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .fase-card p {
+            color: #9d6678;
+            font-size: .9rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .fase-card button {
+            background: linear-gradient(135deg, #ff4d6d, #ff8fab);
+            color: white;
+            border: none;
+            padding: 13px 32px;
+            border-radius: 50px;
+            font-family: 'Nunito', sans-serif;
+            font-size: .95rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 77, 109, .4);
+            animation: pulsar-btn 1.8s ease-in-out infinite;
+        }
+
+        @keyframes pulsar-btn {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.06);
+            }
+        }
+
+        /* ── PRÊMIO FINAL ── */
+        #premio {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .65);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .carta-final {
+            width: 100%;
+            max-width: 340px;
+            background: white;
+            padding: 32px 24px 28px;
+            border-radius: 28px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 77, 120, .4);
+            border: 2px solid rgba(255, 92, 141, .15);
+            max-height: 88vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .carta-final::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff4d6d, #ff8fab, #ff4d6d);
+            background-size: 200% auto;
+            animation: stripe 3s linear infinite;
+            border-radius: 28px 28px 0 0;
+        }
+
+        @keyframes stripe {
+            from {
+                background-position: 0%
+            }
+
+            to {
+                background-position: 200%
+            }
+        }
+
+        .carta-final h2 {
+            color: #ff4d6d;
+            font-size: 1.2rem;
+            font-weight: 900;
+            margin-bottom: 18px;
+        }
+
+        .carta-final p {
+            color: #6b4455;
+            font-size: .9rem;
+            line-height: 1.85;
+            margin-bottom: 12px;
+        }
+
+        .carta-final .assinatura {
+            color: #ff4d6d;
+            font-weight: 800;
+            font-size: 1rem;
+            margin-top: 16px;
+        }
+
+        .botao-proximo {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #ff4d6d, #ff8fab);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: .95rem;
+            box-shadow: 0 8px 24px rgba(255, 77, 109, .4);
+            animation: pulsar-btn 2s ease-in-out infinite;
+        }
+
+        /* ── CHUVA DE CORAÇÕES (vitória) ── */
+        .chuva-coracao {
+            position: fixed;
+            top: -50px;
+            font-size: 28px;
+            pointer-events: none;
+            animation: cair-vitoria linear forwards;
+            z-index: 1100;
+        }
+
+        @keyframes cair-vitoria {
+            from {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+
+            to {
+                transform: translateY(110vh) rotate(40deg);
+                opacity: 0;
+            }
+        }
+
+        /* ── CORAÇÕES DE FUNDO ── */
+        .coracao-bg {
+            position: fixed;
+            pointer-events: none;
+            animation: subir-bg linear forwards;
+            z-index: 0;
+            opacity: 0;
+        }
+
+        @keyframes subir-bg {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: .2;
+            }
+
+            90% {
+                opacity: .15;
+            }
+
+            100% {
+                transform: translateY(-110vh) rotate(20deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="toast">💔 Esse não vale! Tente de novo!</div>
+
+    <!-- Transição de fase -->
+    <div id="fase-overlay">
+        <div class="fase-card">
+            <span class="fase-emoji" id="overlay-emoji">🥈</span>
+            <h2 id="overlay-titulo">Fase 2 Desbloqueada!</h2>
+            <p id="overlay-desc">Agora os corações estão em posições aleatórias. Boa sorte!</p>
+            <button onclick="confirmarFase()">Vamos lá! ❤️</button>
+        </div>
+    </div>
+
+    <!-- Prêmio final -->
+    <div id="premio">
+        <div class="carta-final">
+            <h2>💌 Uma Carta Para Você</h2>
+            <p>Oi, meu amor.</p>
+            <p>Se você está lendo isso, significa que vecê concluiu a missão.</p>
+            <p>Mas há uma coisa engraçada... Você passou esse tempo todo procurando corações pela tela, quando o
+                coração mais importante já é seu há muito tempo.</p>
+            <p>Seu sorriso ilumina momentos difíceis. Sua voz acalma meus pensamentos. Seu carinho transforma dias
+                comuns em lembranças especiais.</p>
+            <p>Obrigado por ser você. Obrigado por fazer meu coração tão feliz.</p>
+            <p>E saiba que, entre todas as pessoas do mundo, eu escolheria você. Hoje. Amanhã. E todas as vezes que eu
+                pudesse escolher. ❤️</p>
+            <p class="assinatura">— Tomaz ❤️</p>
+            <a href="universos.html" class="botao-proximo">💗 Próxima Surpresa</a>
+        </div>
+    </div>
+
+    <!-- HUD -->
+    <div class="hud">
+        <h1>❤️ Missão Especial ❤️</h1>
+        <p class="sub">Pegue os 5 corações que apareceram na tela!</p>
+        <div class="fase-badge" id="fase">🥉 Fase 1</div>
+        <div class="progress-wrap">
+            <div class="progress-bar" id="barra"></div>
+        </div>
+        <p class="progress-text" id="contador">0 / 5</p>
+    </div>
+
+    <!-- Área do jogo -->
+    <div class="area" id="area">
+        <div class="coracao" onclick="encontrar(this)">❤️</div>
+        <div class="coracao" onclick="encontrar(this)">❤️</div>
+        <div class="coracao" onclick="encontrar(this)">❤️</div>
+        <div class="coracao" onclick="encontrar(this)">❤️</div>
+        <div class="coracao" onclick="encontrar(this)">❤️</div>
+
+        <div class="falso" onclick="pegadinha(this)">💔</div>
+        <div class="falso" onclick="pegadinha(this)">💔</div>
+        <div class="falso" onclick="pegadinha(this)">💔</div>
+    </div>
+
+    <script>
+        let encontrados = 0;
+        let fase = 1;
+        let proxFase = null;
+
+        const coracoes = document.querySelectorAll(".coracao");
+        const falsos = document.querySelectorAll(".falso");
+
+        iniciarFase();
+
+        // Corações de fundo
+        setInterval(() => {
+            const emojis = ["❤️", "💖", "💗", "💕", "🩷", "💝"];
+            const el = document.createElement("div");
+            el.className = "coracao-bg";
+            el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            el.style.left = Math.random() * 100 + "vw";
+            el.style.bottom = "-40px";
+            el.style.fontSize = (16 + Math.random() * 22) + "px";
+            el.style.animationDuration = (7 + Math.random() * 7) + "s";
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 14000);
+        }, 600);
+
+        function iniciarFase() {
+            encontrados = 0;
+            atualizarContador();
+
+            coracoes.forEach(c => {
+                c.style.display = "block";
+                c.classList.remove("mover");
+            });
+            falsos.forEach(c => c.style.display = "none");
+
+            if (fase === 1) {
+                document.getElementById("fase").innerHTML = "🥉 Fase 1";
+                const pos = [[12, 10], [68, 10], [12, 68], [68, 68], [40, 38]];
+                coracoes.forEach((c, i) => {
+                    c.style.left = pos[i][0] + "%";
+                    c.style.top = pos[i][1] + "%";
+                });
+            }
+            else if (fase === 2) {
+                document.getElementById("fase").innerHTML = "🥈 Fase 2";
+                coracoes.forEach(c => {
+                    c.style.left = (5 + Math.floor(Math.random() * 80)) + "%";
+                    c.style.top = (5 + Math.floor(Math.random() * 80)) + "%";
+                });
+            }
+            else if (fase === 3) {
+                document.getElementById("fase").innerHTML = "🥇 Fase 3";
+                coracoes.forEach(c => {
+                    c.style.left = (5 + Math.floor(Math.random() * 80)) + "%";
+                    c.style.top = (5 + Math.floor(Math.random() * 80)) + "%";
+                    c.classList.add("mover");
+                });
+                falsos.forEach(c => {
+                    c.style.display = "block";
+                    c.style.left = (5 + Math.floor(Math.random() * 80)) + "%";
+                    c.style.top = (5 + Math.floor(Math.random() * 80)) + "%";
+                });
+            }
+        }
+
+        function atualizarContador() {
+            document.getElementById("contador").textContent = encontrados + " / 5";
+            document.getElementById("barra").style.width = (encontrados / 5 * 100) + "%";
+        }
+
+        function encontrar(el) {
+            el.style.display = "none";
+            encontrados++;
+            atualizarContador();
+
+            if (encontrados === 5) {
+                if (fase === 1) {
+                    proxFase = 2;
+                    mostrarOverlay("🥈", "Fase 2 Desbloqueada!", "Agora os corações estão em posições aleatórias. Vai conseguir?");
+                } else if (fase === 2) {
+                    proxFase = 3;
+                    mostrarOverlay("🥇", "Fase Final!", "Cuidado com os corações falsos 💔 — eles vão te enganar!");
+                } else if (fase === 3) {
+                    setTimeout(mostrarPremio, 600);
+                }
+            }
+        }
+
+        function pegadinha(el) {
+            // Move o falso para outro lugar
+            el.style.left = (5 + Math.floor(Math.random() * 80)) + "%";
+            el.style.top = (5 + Math.floor(Math.random() * 80)) + "%";
+            // Mostra toast
+            mostrarToast("💔 Esse não vale! Tente de novo!");
+        }
+
+        function mostrarToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.add("show");
+            setTimeout(() => t.classList.remove("show"), 2200);
+        }
+
+        function mostrarOverlay(emoji, titulo, desc) {
+            document.getElementById("overlay-emoji").textContent = emoji;
+            document.getElementById("overlay-titulo").textContent = titulo;
+            document.getElementById("overlay-desc").textContent = desc;
+            document.getElementById("fase-overlay").classList.add("show");
+        }
+
+        function confirmarFase() {
+            document.getElementById("fase-overlay").classList.remove("show");
+            fase = proxFase;
+            setTimeout(iniciarFase, 300);
+        }
+
+        function mostrarPremio() {
+            // Chuva de corações
+            for (let i = 0; i < 60; i++) {
+                setTimeout(() => {
+                    const el = document.createElement("div");
+                    el.className = "chuva-coracao";
+                    el.textContent = ["❤️", "💖", "💗", "💕", "🩷"][Math.floor(Math.random() * 5)];
+                    el.style.left = Math.random() * 100 + "vw";
+                    el.style.fontSize = (20 + Math.random() * 16) + "px";
+                    el.style.animationDuration = (2.5 + Math.random() * 2) + "s";
+                    document.body.appendChild(el);
+                    setTimeout(() => el.remove(), 4500);
+                }, i * 80);
+            }
+            document.getElementById("premio").style.display = "flex";
+        }
+    </script>
+</body>
+
+</html>
